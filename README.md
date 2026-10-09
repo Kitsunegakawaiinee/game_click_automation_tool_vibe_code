@@ -1,46 +1,83 @@
-# AutoClick & Bot QT (Kivy GUI)
+# AutoClick & Bot QT Automation
 
-An all-in-one automation tool built with **Python**, **Kivy**, and **pynput**.
+A modular Python desktop automation tool with a modern **Kivy** GUI, layout-independent global hotkey listener (**pynput**), and multi-mode automation sequence control.
+
+---
+
+## Project Structure
+
+```text
+all_func_in_one_ver_1/
+├── src/
+│   └── autoclick_bot/
+│       ├── __init__.py           # Package initialization
+│       ├── constants.py          # Behavior function IDs & Virtual Key (VK) definitions
+│       ├── preset_manager.py     # JSON preset persistence & step editor logic
+│       ├── automation.py         # Worker threads, mouse control & layout-independent hotkey listener
+│       └── ui/
+│           ├── __init__.py       # UI subpackage initialization
+│           ├── app.py            # Kivy App & MainAppLayout manager
+│           ├── components.py     # Reusable Kivy widgets (StyledButton, StyledLabel)
+│           ├── auto_click_screen.py # Auto Clicker Mode Screen
+│           └── bot_qt_screen.py  # Bot QT Preset Mode Screen & Edit Step Modal
+├── tests/
+│   └── test_app.py               # Unit test suite
+├── main.py                       # Application entry launcher
+├── presets.json                  # Saved user presets & step sequences
+├── README.md                     # Documentation
+└── .venv/                        # Python virtual environment
+```
+
+---
 
 ## Features
 
-### 1. Auto Click Mode
-- **Keyboard Listener**:
-  - Press `1` to **Start / Pause** continuous auto-clicking anywhere.
-  - Press `END` or `ESC` to **Stop** auto-clicking immediately.
-  - Optional **Key-to-Click Mode**: Enable in GUI, then press `2`, `C`, or `/` to trigger a single mouse click.
-- **Configurable Settings**:
-  - Click interval delay (e.g. 0.05 seconds).
+### 1. Top Header Controls & Mode Isolation
+- **Mode Switcher**: Switch instantly between **Auto Click** and **Bot QT** modes. Switching mode automatically stops any running background task to prevent conflicts.
+- **Master Enable Hotkeys Toggle**: `[ Enable Hotkeys (OFF) ]` / `[ Enable Hotkeys (ON) ]`
+  - All hotkeys are disabled until turned **ON**.
+  - Pressing `END` (or `ESC` or clicking **STOP WORKING**) stops all running tasks and automatically resets Hotkey Listening to **OFF**.
+
+### 2. Auto Click Mode
+- **Hotkeys**:
+  - `1`: Start / Pause continuous auto-clicking loop.
+  - `END` / `ESC`: Stop working immediately (does NOT exit app).
+  - `2` or `/`: Toggle **Key-to-Click** mode ON/OFF.
+  - `C`: Single mouse click (when Key-to-Click is Enabled).
+- **Settings**:
+  - Customizable click interval (e.g. `0.05`s).
   - Mouse button selection (`Left`, `Right`, `Middle`).
 
-### 2. Bot QT Mode
-- **Presets**:
-  - Create, select, duplicate, or delete presets saved in `presets.json`.
-  - Built-in default presets for quick usage.
-- **Position Pairs & Behaviors**:
-  - Each step has target screen coordinates `(X, Y)` and one of 3 behaviors:
-    1. **`MOVE`**: Moves mouse pointer to `(X, Y)`.
-    2. **`CLICK`**: Moves mouse pointer to `(X, Y)` and clicks once.
-    3. **`AUTO CLICK`**: Moves mouse pointer to `(X, Y)` and rapid clicks a set number of times.
-  - Configurable delay per step.
-  - Loop Cooldown timer between full sequence runs.
-- **Position Recording & Editing**:
-  - **Record Cursor Position Mode**: Toggle "Record Pos" in GUI, move your mouse anywhere on screen, and press hotkey `S` or `1` to automatically record the current cursor position into the active preset!
-  - **Manual Add**: Enter X, Y, behavior, delay, and click count directly.
-  - **Reorder & Edit Steps**: Move steps up (`^`), down (`v`), or delete (`X`) in real-time.
-- **Bot Controls**:
-  - Press `1` to **Start / Pause** running the bot sequence.
-  - Press `END` or `ESC` to **Stop** immediately.
+### 3. Bot QT Mode
+- **Presets (`presets.json`)**: Select, create, or delete saved automation profiles.
+- **Behavior Function IDs (`dict[int, Callable]`)**:
+  - `ID: 1` (**MOVE**): Move cursor to `(X, Y)`.
+  - `ID: 2` (**CLICK**): Move cursor to `(X, Y)` and click once.
+  - `ID: 3` (**AUTO CLICK**): Move cursor to `(X, Y)` and rapid click `N` times.
+- **Post-Save Step Editing**:
+  - Click **`[Edit]`** on any step row to modify position `(X, Y)`, behavior `func ID`, `delay (s)`, and `click count` via a modal dialog.
+  - Order controls: Move steps up (`^`), down (`v`), or delete (`X`).
+- **Cursor Position Recording**:
+  - Toggle **Record Pos** in GUI, move your mouse cursor over any screen target, and press `S` or `1` to capture coordinates directly into the active preset.
+- **Loop Cooldown**: Configurable countdown timer between full sequence iterations.
 
-### 3. Mode Isolation
-- Switch between **Auto Click** and **Bot QT** using the top menu bar.
-- Switching modes automatically stops any active clicker or bot sequence to prevent conflicts.
+### 4. Language-Independent Hotkeys (TH / JP / EN)
+- Uses hardware Virtual Key Codes (`vk`) alongside character codes. Hotkeys trigger reliably regardless of active keyboard layout (Thai, Japanese, English, etc.).
+
+---
 
 ## How to Run
 
-Activate the `.venv` virtual environment and launch `main.py`:
+### 1. Run Application
+Using the created virtual environment `.venv`:
 
 ```powershell
-# Using the created .venv
 .\.venv\Scripts\python.exe main.py
+```
+
+### 2. Run Tests
+Execute the unit test suite:
+
+```powershell
+.\.venv\Scripts\python.exe tests/test_app.py
 ```

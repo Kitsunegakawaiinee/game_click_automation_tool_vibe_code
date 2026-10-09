@@ -1,0 +1,40 @@
+I think everything is work now, but I want you to restructure of project with reasonable, separate module and rewrite
+  readme.md if nessesary.
+
+
+
+  ### New Project Architecture                                                                                         
+                                                                                                                       
+    all_func_in_one_ver_1/                                                                                             
+    ├── src/                                                                                                           
+    │   └── autoclick_bot/                                                                                             
+    │       ├── __init__.py           # Package initialization                                                         
+    │       ├── constants.py          # Behavior function IDs & VK hotkey definitions                                  
+    │       ├── preset_manager.py     # JSON preset persistence & step data management                                 
+    │       ├── automation.py         # Thread workers, mouse controller & hotkey listener                             
+    │       └── ui/                                                                                                    
+    │           ├── __init__.py       # UI subpackage initialization                                                   
+    │           ├── app.py            # Main Kivy App & Root Layout manager                                            
+    │           ├── components.py     # Reusable Kivy widgets (StyledButton, StyledLabel)                              
+    │           ├── auto_click_screen.py # Auto Clicker Mode Screen                                                    
+    │           └── bot_qt_screen.py  # Bot QT Preset Mode Screen & Edit Modal                                         
+    ├── tests/                                                                                                         
+    │   └── test_app.py               # Unit test suite                                                                
+    ├── main.py                       # Top-level entry launcher                                                       
+    ├── presets.json                  # Saved user presets & step sequences                                            
+    ├── README.md                     # Detailed user guide & documentation                                            
+    └── .venv/                        # Virtual environment                                                            
+  ──────                                                                                                               
+  ### Key Improvements Made                                                                                            
+                                                                                                                       
+  1. Modular Code Division:                                                                                            
+      • src/autoclick_bot/constants.py: Centralized behavior function IDs (1: Move, 2: Click, 3: Auto Click) and       
+      Virtual Key Code maps.                                                                                           
+      • src/autoclick_bot/preset_manager.py: Isolated preset loading, saving, step updating, and string-to-ID          
+      normalization.                                                                                                   
+      • src/autoclick_bot/automation.py: Background automation workers and pynput keyboard hotkey listener logic.      
+      • src/autoclick_bot/ui/: Decoupled Kivy screens (auto_click_screen.py, bot_qt_screen.py), UI components, and     
+      modal dialogs.                                                                                                   
+  2. Updated Documentation:                                                                                            
+      • Rewrote README.md to document the new directory structure, multi-language hotkeys, behavior function IDs, step 
+      editing, master hotkey toggle, and test execution instructions.  
