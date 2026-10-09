@@ -4,6 +4,62 @@ import pynput
 from pynput.mouse import Controller as MouseController, Button
 from pynput.keyboard import Listener as KeyboardListener, Key, KeyCode
 
+from preset_manager import (
+    BEHAVIOR_MOVE, BEHAVIOR_CLICK, BEHAVIOR_AUTO_CLICK, BEHAVIOR_IDS
+)
+
+def _get_key_info(key):
+    vk = getattr(key, 'vk', None)
+    char = getattr(key, 'char', None)
+    if char:
+        char = char.lower()
+    return vk, char
+
+def _is_key_end_or_esc(key):
+    if key in [Key.end, Key.esc]:
+        return True
+    vk, char = _get_key_info(key)
+    # VK_END = 35 (0x23), VK_ESCAPE = 27 (0x1B)
+    if vk in [35, 27, 0x23, 0x1B]:
+        return True
+    return False
+
+def _is_key_1(key):
+    if isinstance(key, KeyCode) and key.char == '1':
+        return True
+    vk, char = _get_key_info(key)
+    # VK_1 = 49 (0x31), VK_NUMPAD1 = 97 (0x61), TH 'ๅ'
+    if vk in [49, 97, 0x31, 0x61] or char in ['1', 'ๅ']:
+        return True
+    return False
+
+def _is_key_2_or_slash(key):
+    if isinstance(key, KeyCode) and key.char in ['2', '/']:
+        return True
+    vk, char = _get_key_info(key)
+    # VK_2 = 50 (0x32), VK_NUMPAD2 = 98 (0x62), VK_OEM_2 = 191 (0xBF), VK_DIVIDE = 111 (0x6F)
+    if vk in [50, 98, 191, 111, 0x32, 0x62, 0xBF, 0x6F] or char in ['2', '/', 'ฃ']:
+        return True
+    return False
+
+def _is_key_c(key):
+    if isinstance(key, KeyCode) and key.char and key.char.lower() == 'c':
+        return True
+    vk, char = _get_key_info(key)
+    # VK_C = 67 (0x43), TH 'แ'
+    if vk in [67, 0x43] or char in ['c', 'แ']:
+        return True
+    return False
+
+def _is_key_s(key):
+    if isinstance(key, KeyCode) and key.char and key.char.lower() == 's':
+        return True
+    vk, char = _get_key_info(key)
+    # VK_S = 83 (0x53), TH 'ห'
+    if vk in [83, 0x53] or char in ['s', 'ห']:
+        return True
+    return False
+
 class AutomationController:
     MODE_AUTO_CLICK = "AUTO_CLICK"
     MODE_BOT_QT = "BOT_QT"
@@ -24,6 +80,13 @@ class AutomationController:
         self.current_preset_data = {"cooldown": 5, "steps": []}
         self.is_recording_pos = False
 
+        # Map Behavior Function IDs (int) -> Callable Methods
+        self.behavior_funcs = {
+            BEHAVIOR_MOVE: self._exec_move,
+            BEHAVIOR_CLICK: self._exec_click,
+            BEHAVIOR_AUTO_CLICK: self._exec_auto_click
+        }
+
         # Threads
         self.worker_thread = None
         
@@ -32,17 +95,19 @@ class AutomationController:
         self.step_callback = None
         self.countdown_callback = None
         self.record_pos_callback = None
+        self.key_click_toggle_callback = None
         
-        # Start keyboard listener
+        # Start global keyboard listener
         self.keyboard_listener = KeyboardListener(on_press=self._on_key_press)
         self.keyboard_listener.daemon = True
         self.keyboard_listener.start()
 
-    def set_callbacks(self, status_cb=None, step_cb=None, countdown_cb=None, record_pos_cb=None):
+    def set_callbacks(self, status_cb=None, step_cb=None, countdown_cb=None, record_pos_cb=None, key_click_toggle_cb=None):
         self.status_callback = status_cb
         self.step_callback = step_cb
         self.countdown_callback = countdown_cb
         self.record_pos_callback = record_pos_cb
+        self.key_click_toggle_callback = key_click_toggle_cb
 
     def update_status(self, text):
         if self.status_callback:
@@ -74,6 +139,7 @@ class AutomationController:
             self.worker_thread.start()
 
     def stop(self):
+        """ Stop working (stops worker thread). Does NOT close the main program. """
         self.is_running = False
         self.update_status("IDLE / STOPPED")
         if self.step_callback:
@@ -81,8 +147,15 @@ class AutomationController:
         if self.countdown_callback:
             self.countdown_callback(0)
 
+    def toggle_key_to_click(self):
+        self.key_to_click_enabled = not self.key_to_click_enabled
+        if self.key_click_toggle_callback:
+            self.key_click_toggle_callback(self.key_to_click_enabled)
+        state_str = "ENABLED" if self.key_to_click_enabled else "DISABLED"
+        self.update_status(f"Key-to-Click Mode: {state_str}")
+
     def trigger_single_click(self):
-        """ Used by key-to-click mode """
+        """ Used by key-to-click mode (press 'c') """
         try:
             self.mouse.click(self.click_button, 1)
         except Exception as e:
@@ -97,30 +170,37 @@ class AutomationController:
 
     def _on_key_press(self, key):
         try:
-            # Hotkey: END or ESC stops execution
-            if key == Key.end or key == Key.esc:
+            # 1. Hotkey: END or ESC stops execution (does NOT close program)
+            if _is_key_end_or_esc(key):
                 if self.is_running:
                     self.stop()
                 return
 
-            # Hotkey: '1' toggles Start / Pause in current mode (or captures pos if recording is ON)
-            if isinstance(key, KeyCode) and key.char == '1':
+            # 2. Hotkey: '1' toggles Start / Pause in current mode (or captures pos if recording is ON)
+            if _is_key_1(key):
                 if self.active_mode == self.MODE_BOT_QT and self.is_recording_pos:
                     self.capture_current_mouse_position()
                 else:
                     self.toggle_start_stop()
                 return
 
-            # Hotkey: 's' for position recording in Bot QT mode
-            if isinstance(key, KeyCode) and key.char and key.char.lower() == 's':
+            # 3. Hotkey: 's' for position recording in Bot QT mode
+            if _is_key_s(key):
                 if self.active_mode == self.MODE_BOT_QT and self.is_recording_pos:
                     self.capture_current_mouse_position()
                 return
 
-            # Key-to-click triggers (when enabled in Auto Click mode)
-            if self.active_mode == self.MODE_AUTO_CLICK and self.key_to_click_enabled:
-                if isinstance(key, KeyCode) and key.char in ['2', 'c', '/']:
+            # 4. Auto Click Mode Hotkeys:
+            if self.active_mode == self.MODE_AUTO_CLICK:
+                # Key '2' or '/' toggles key-to-click mode ON/OFF
+                if _is_key_2_or_slash(key):
+                    self.toggle_key_to_click()
+                    return
+
+                # Key 'c' performs single click when key-to-click is enabled
+                if _is_key_c(key) and self.key_to_click_enabled:
                     self.trigger_single_click()
+                    return
 
         except Exception as e:
             print(f"Key listener error: {e}")
@@ -142,6 +222,22 @@ class AutomationController:
             time.sleep(min(0.05, end_time - time.time()))
         return True
 
+    # Step behavior execution functions (dict[int, Callable])
+    def _exec_move(self, x, y, delay, count):
+        self.mouse.position = (x, y)
+
+    def _exec_click(self, x, y, delay, count):
+        self.mouse.position = (x, y)
+        self.mouse.click(Button.left, 1)
+
+    def _exec_auto_click(self, x, y, delay, count):
+        self.mouse.position = (x, y)
+        for _ in range(count):
+            if not self.is_running or self.active_mode != self.MODE_BOT_QT:
+                break
+            self.mouse.click(Button.left, 1)
+            time.sleep(0.08)
+
     def _bot_qt_worker(self):
         while self.is_running and self.active_mode == self.MODE_BOT_QT:
             steps = self.current_preset_data.get("steps", [])
@@ -161,25 +257,16 @@ class AutomationController:
 
                 x = step.get("x", 0)
                 y = step.get("y", 0)
-                behavior = step.get("behavior", "click")
+                beh_val = step.get("behavior", BEHAVIOR_CLICK)
+                beh_id = BEHAVIOR_IDS.get(beh_val, BEHAVIOR_CLICK) if isinstance(beh_val, (str, int)) else BEHAVIOR_CLICK
                 delay = step.get("delay", 1.0)
                 click_count = step.get("auto_click_count", 1)
 
-                self.update_status(f"BOT QT: Running Step {idx + 1}/{len(steps)} ({behavior.upper()} @ {x},{y})")
+                self.update_status(f"BOT QT: Running Step {idx + 1}/{len(steps)} (ID:{beh_id} @ {x},{y})")
 
                 try:
-                    self.mouse.position = (x, y)
-                    
-                    if behavior == "click":
-                        self.mouse.click(Button.left, 1)
-                    elif behavior == "auto_click":
-                        for c in range(click_count):
-                            if not self.is_running:
-                                break
-                            self.mouse.click(Button.left, 1)
-                            time.sleep(0.08)
-                    elif behavior == "move":
-                        pass
+                    func = self.behavior_funcs.get(beh_id, self._exec_click)
+                    func(x, y, delay, click_count)
                 except Exception as e:
                     print(f"Bot QT step error: {e}")
 

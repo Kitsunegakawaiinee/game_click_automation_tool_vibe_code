@@ -5,6 +5,10 @@ import json
 import kivy
 kivy.require('2.0.0')
 
+# Disable Kivy exit on ESC press
+from kivy.config import Config
+Config.set('kivy', 'exit_on_escape', '0')
+
 from kivy.app import App
 from kivy.core.window import Window
 from kivy.clock import Clock
@@ -20,7 +24,9 @@ from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.popup import Popup
 from kivy.graphics import Color, Rectangle
 
-from preset_manager import PresetManager
+from preset_manager import (
+    PresetManager, BEHAVIOR_MOVE, BEHAVIOR_CLICK, BEHAVIOR_AUTO_CLICK, BEHAVIOR_NAMES, BEHAVIOR_IDS
+)
 from automation import AutomationController
 
 # Set Window size
@@ -60,8 +66,8 @@ class AutoClickScreen(Screen):
         # Instructions Banner
         instructions = Label(
             text="• Press [b]1[/b] to Start / Pause auto-clicking anywhere\n"
-                 "• Press [b]END[/b] or [b]ESC[/b] to Stop immediately\n"
-                 "• Press [b]2[/b], [b]C[/b], or [b]/[/b] for single click (when Key-to-Click is enabled)",
+                 "• Press [b]END[/b] or [b]ESC[/b] to Stop working (stops task, keeps app open)\n"
+                 "• Press [b]2[/b] or [b]/[/b] to enable/disable Key-to-Click | Press [b]C[/b] to click once",
             markup=True,
             font_size='13sp',
             color=(0.8, 0.8, 0.8, 1),
@@ -104,13 +110,13 @@ class AutoClickScreen(Screen):
         self.spn_button.bind(text=self._on_button_change)
         settings_grid.add_widget(self.spn_button)
 
-        settings_grid.add_widget(StyledLabel(text="Key-to-Click Mode:", halign='right'))
+        settings_grid.add_widget(StyledLabel(text="Key-to-Click Mode (Hotkey: 2 or /):", halign='right'))
         self.btn_key_click = ToggleButton(
             text='Disabled',
             size_hint_y=None,
             height=35
         )
-        self.btn_key_click.bind(on_press=self._on_key_click_toggle)
+        self.btn_key_click.bind(on_press=self._on_key_click_toggle_btn)
         settings_grid.add_widget(self.btn_key_click)
 
         main_layout.add_widget(settings_grid)
@@ -126,7 +132,7 @@ class AutoClickScreen(Screen):
         btn_box.add_widget(self.btn_start)
 
         self.btn_stop = StyledButton(
-            text="STOP (Hotkey: END)",
+            text="STOP WORKING (Hotkey: END)",
             bg_color=(0.85, 0.25, 0.2, 1),
             bold=True
         )
@@ -160,13 +166,21 @@ class AutoClickScreen(Screen):
         else:
             self.controller.click_button = Button.left
 
-    def _on_key_click_toggle(self, instance):
+    def _on_key_click_toggle_btn(self, instance):
         if instance.state == 'down':
             instance.text = 'Enabled'
             self.controller.key_to_click_enabled = True
         else:
             instance.text = 'Disabled'
             self.controller.key_to_click_enabled = False
+
+    def update_key_click_ui(self, enabled):
+        if enabled:
+            self.btn_key_click.state = 'down'
+            self.btn_key_click.text = 'Enabled'
+        else:
+            self.btn_key_click.state = 'normal'
+            self.btn_key_click.text = 'Disabled'
 
     def update_status(self, text):
         self.lbl_status.text = text
@@ -290,7 +304,7 @@ class BotQTScreen(Screen):
         status_bar.add_widget(self.btn_bot_start)
 
         self.btn_bot_stop = StyledButton(
-            text="STOP (Hotkey: END)",
+            text="STOP WORKING (Hotkey: END)",
             bg_color=(0.85, 0.25, 0.2, 1),
             bold=True,
             size_hint_x=0.2
@@ -337,10 +351,12 @@ class BotQTScreen(Screen):
     def on_mouse_captured(self, x, y):
         """ Called when hotkey S or 1 captures cursor pos """
         if self.active_preset_name:
+            beh_str = self.spn_behavior.text
+            beh_id = BEHAVIOR_IDS.get(beh_str, BEHAVIOR_CLICK)
             self.preset_mgr.add_step(
                 self.active_preset_name,
                 x=x, y=y,
-                behavior=self.spn_behavior.text,
+                behavior=beh_id,
                 delay=self.txt_delay.text or "1.0",
                 auto_click_count=self.txt_count.text or "1"
             )
@@ -353,12 +369,13 @@ class BotQTScreen(Screen):
         try:
             x = int(self.txt_x.text)
             y = int(self.txt_y.text)
-            behavior = self.spn_behavior.text
+            beh_str = self.spn_behavior.text
+            beh_id = BEHAVIOR_IDS.get(beh_str, BEHAVIOR_CLICK)
             delay = float(self.txt_delay.text or "1.0")
             count = int(self.txt_count.text or "1")
             
             self.preset_mgr.add_step(
-                self.active_preset_name, x, y, behavior, delay, count
+                self.active_preset_name, x, y, beh_id, delay, count
             )
             self.controller.current_preset_data = self.preset_mgr.get_preset(self.active_preset_name)
             self.refresh_steps_ui()
@@ -429,10 +446,12 @@ class BotQTScreen(Screen):
             lbl_pos = StyledLabel(text=f"({step['x']}, {step['y']})", size_hint_x=0.25)
             row.add_widget(lbl_pos)
 
-            lbl_beh = StyledLabel(text=step['behavior'].upper(), size_hint_x=0.2, bold=True)
+            beh_id = step.get('behavior', BEHAVIOR_CLICK)
+            beh_name = BEHAVIOR_NAMES.get(beh_id, "click").upper()
+            lbl_beh = StyledLabel(text=f"[ID:{beh_id}] {beh_name}", size_hint_x=0.22, bold=True)
             row.add_widget(lbl_beh)
 
-            lbl_det = StyledLabel(text=f"{step['delay']}s | x{step.get('auto_click_count', 1)}", size_hint_x=0.2)
+            lbl_det = StyledLabel(text=f"{step['delay']}s | x{step.get('auto_click_count', 1)}", size_hint_x=0.18)
             row.add_widget(lbl_det)
 
             # Move up button
@@ -537,7 +556,8 @@ class MainAppLayout(BoxLayout):
             status_cb=self._on_status_update,
             step_cb=self._on_step_update,
             countdown_cb=self._on_countdown_update,
-            record_pos_cb=self._on_pos_recorded
+            record_pos_cb=self._on_pos_recorded,
+            key_click_toggle_cb=self._on_key_click_toggled
         )
 
     def switch_mode(self, mode):
@@ -566,6 +586,9 @@ class MainAppLayout(BoxLayout):
 
     def _on_pos_recorded(self, x, y):
         Clock.schedule_once(lambda dt: self.bot_screen.on_mouse_captured(x, y))
+
+    def _on_key_click_toggled(self, enabled):
+        Clock.schedule_once(lambda dt: self.auto_screen.update_key_click_ui(enabled))
 
 
 class AutoClickBotApp(App):

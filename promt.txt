@@ -1,0 +1,31 @@
+fix this 1. 2 "isinstance(key, KeyCode) and key.char in ['2', 'c', '/']: " 2 is for toggle to enable/disable one 1
+  click (press c)
+  2. If ESC press or END press, just stop working, not close program
+  3. which line use ESC, change to END
+  4. in behavior field (json) change to func ID then store ID and func in dict[int,func -> ...]
+  5. make keyborad can listen eventhough I use TH lang or JP lan
+
+
+    ### Summary of Changes                                                                                               
+                                                                                                                       
+  1. Key 2 Toggle & Key C Click:                                                                                       
+      • Key 2 (or /) now toggles Key-to-Click mode ON / OFF (with real-time GUI toggle button updates).                
+      • Key c performs a single mouse click only when Key-to-Click mode is Enabled.                                    
+  2. ESC / END Stop Behavior (App Remains Open):                                                                       
+      • Added Config.set('kivy', 'exit_on_escape', '0') so pressing ESC stops active automation tasks without closing  
+      the program window.                                                                                              
+      • Pressing END or ESC calls stop(), which stops background clicker/bot threads immediately while keeping the app 
+      active.                                                                                                          
+  3. END Hotkey Labeling:                                                                                              
+      • Updated instruction banners, status messages, and action buttons to explicitly highlight END as the primary    
+      stop key (STOP WORKING (Hotkey: END)).                                                                           
+  4. Integer Function IDs in JSON & dict[int, Callable] Mapping:                                                       
+      • Behaviors in presets.json now store integer function IDs (1: Move, 2: Click, 3: Auto Click).                   
+      • In automation.py, behaviors are executed using self.behavior_funcs: dict[int, Callable] mapping IDs directly to
+      functions (_exec_move, _exec_click, _exec_auto_click).                                                           
+      • Backward compatibility: automatically normalizes existing string names ("move", "click", "auto_click") to      
+      integer IDs.                                                                                                     
+  5. Multi-Language Keyboard Listener (Thai / Japanese Support):                                                       
+      • Updated key detection in automation.py to check hardware Virtual Key Codes (vk) alongside character matches.   
+      • Hotkeys now trigger reliably even when typing in Thai (TH), Japanese (JP), or English (EN) keyboard layouts.   
+                                                                             
