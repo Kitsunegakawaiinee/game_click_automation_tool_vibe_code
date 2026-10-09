@@ -1,12 +1,8 @@
-fix this 1. 2 "isinstance(key, KeyCode) and key.char in ['2', 'c', '/']: " 2 is for toggle to enable/disable one 1
-  click (press c)
-  2. If ESC press or END press, just stop working, not close program
-  3. which line use ESC, change to END
-  4. in behavior field (json) change to func ID then store ID and func in dict[int,func -> ...]
-  5. make keyborad can listen eventhough I use TH lang or JP lan
-
-
-    ### Summary of Changes                                                                                               
+1.In BotQt page, could you make it allow user to edit position, func and delay after saved?
+  2. I want enable button in both mode, any hotkey didn't listen before enable and END is disable that stop all working
+                                                                         
+                                                                                                                       
+  ### Summary of Changes                                                                                               
                                                                                                                        
   1. Key 2 Toggle & Key C Click:                                                                                       
       • Key 2 (or /) now toggles Key-to-Click mode ON / OFF (with real-time GUI toggle button updates).                
@@ -28,4 +24,30 @@ fix this 1. 2 "isinstance(key, KeyCode) and key.char in ['2', 'c', '/']: " 2 is 
   5. Multi-Language Keyboard Listener (Thai / Japanese Support):                                                       
       • Updated key detection in automation.py to check hardware Virtual Key Codes (vk) alongside character matches.   
       • Hotkeys now trigger reliably even when typing in Thai (TH), Japanese (JP), or English (EN) keyboard layouts.   
-                                                                             
+                                                                                                                       
+
+────────────────────────────────────────────────────────────
+> 1.In BotQt page, could you make it allow user to edit position, func and delay after saved?
+  2. I want enable button in both mode, any hotkey didn't listen before enable and END is disable that stop all working
+
+○ Thought for 21.7s (Defining Listener Enablement)
+● Explored 1 file (automation.py)
+● Edited 3 files (automation.py, main.py, test_app.py)
+● Ran 2 commands (.\.venv\Scripts\pyth... ×2) (ctrl+o to expand)
+
+  Both requested features have been added:                                                                             
+                                                                                                                       
+  ### Summary of Enhancements                                                                                          
+                                                                                                                       
+  1. Step Editing in Bot QT Mode:                                                                                      
+      • Added an [Edit] button to every step row in                                                                    
+      • Clicking [Edit] opens a dedicated modal window allowing you to edit the X coordinate, Y coordinate, Func /     
+      Behavior ID (move, click, auto_click), Delay (sec), and Auto-Click Count for any saved step, saving changes      
+      immediately back to presets.json.                                                                                
+  2. Master Enable Hotkeys Toggle & Auto-Disable on END:                                                               
+      • Added a global [ Enable Hotkeys (OFF) ] / [ Enable Hotkeys (ON) ] button on the top header navigation bar      
+      accessible across both Auto Click and Bot QT modes.                                                              
+      • Hotkey Protection: All keyboard hotkeys (1, 2, c, s) are ignored until you switch Enable Hotkeys to ON (or     
+      click START).                                                                                                    
+      • END Disables Working: Pressing END (or ESC / clicking STOP WORKING) stops all worker threads and automatically 
+      resets the Enable button state to OFF (Enable Hotkeys (OFF)). 

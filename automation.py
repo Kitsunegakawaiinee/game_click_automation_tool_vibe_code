@@ -67,6 +67,7 @@ class AutomationController:
     def __init__(self):
         self.active_mode = self.MODE_AUTO_CLICK
         self.is_running = False
+        self.hotkey_listener_enabled = False  # Master Enable switch (disabled by default)
         
         # Mouse controller
         self.mouse = MouseController()
@@ -96,18 +97,20 @@ class AutomationController:
         self.countdown_callback = None
         self.record_pos_callback = None
         self.key_click_toggle_callback = None
+        self.hotkey_enable_callback = None
         
         # Start global keyboard listener
         self.keyboard_listener = KeyboardListener(on_press=self._on_key_press)
         self.keyboard_listener.daemon = True
         self.keyboard_listener.start()
 
-    def set_callbacks(self, status_cb=None, step_cb=None, countdown_cb=None, record_pos_cb=None, key_click_toggle_cb=None):
+    def set_callbacks(self, status_cb=None, step_cb=None, countdown_cb=None, record_pos_cb=None, key_click_toggle_cb=None, hotkey_enable_cb=None):
         self.status_callback = status_cb
         self.step_callback = step_cb
         self.countdown_callback = countdown_cb
         self.record_pos_callback = record_pos_cb
         self.key_click_toggle_callback = key_click_toggle_cb
+        self.hotkey_enable_callback = hotkey_enable_cb
 
     def update_status(self, text):
         if self.status_callback:
@@ -119,6 +122,19 @@ class AutomationController:
             self.active_mode = mode
             self.update_status(f"Switched to {mode} Mode")
 
+    def toggle_hotkey_listener(self, enabled=None):
+        """ Toggle or set master hotkey listening state """
+        if enabled is None:
+            self.hotkey_listener_enabled = not self.hotkey_listener_enabled
+        else:
+            self.hotkey_listener_enabled = bool(enabled)
+        
+        if self.hotkey_enable_callback:
+            self.hotkey_enable_callback(self.hotkey_listener_enabled)
+        
+        state_str = "ENABLED" if self.hotkey_listener_enabled else "DISABLED"
+        self.update_status(f"Hotkeys: {state_str}")
+
     def toggle_start_stop(self):
         if self.is_running:
             self.stop()
@@ -129,6 +145,10 @@ class AutomationController:
         if self.is_running:
             return
         self.is_running = True
+        self.hotkey_listener_enabled = True
+        if self.hotkey_enable_callback:
+            self.hotkey_enable_callback(True)
+
         if self.active_mode == self.MODE_AUTO_CLICK:
             self.update_status("AUTO CLICK: RUNNING")
             self.worker_thread = threading.Thread(target=self._auto_click_worker, daemon=True)
@@ -139,9 +159,13 @@ class AutomationController:
             self.worker_thread.start()
 
     def stop(self):
-        """ Stop working (stops worker thread). Does NOT close the main program. """
+        """ Stop working and disable hotkey listener completely """
         self.is_running = False
-        self.update_status("IDLE / STOPPED")
+        self.hotkey_listener_enabled = False
+        if self.hotkey_enable_callback:
+            self.hotkey_enable_callback(False)
+
+        self.update_status("IDLE / STOPPED (Hotkeys Disabled)")
         if self.step_callback:
             self.step_callback(-1)
         if self.countdown_callback:
@@ -170,10 +194,13 @@ class AutomationController:
 
     def _on_key_press(self, key):
         try:
-            # 1. Hotkey: END or ESC stops execution (does NOT close program)
+            # 1. Hotkey: END or ESC stops execution and disables hotkeys
             if _is_key_end_or_esc(key):
-                if self.is_running:
-                    self.stop()
+                self.stop()
+                return
+
+            # If hotkey listener is not enabled by user, ignore all other hotkeys!
+            if not self.hotkey_listener_enabled:
                 return
 
             # 2. Hotkey: '1' toggles Start / Pause in current mode (or captures pos if recording is ON)

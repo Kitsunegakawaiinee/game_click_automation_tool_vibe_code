@@ -30,7 +30,7 @@ from preset_manager import (
 from automation import AutomationController
 
 # Set Window size
-Window.size = (900, 700)
+Window.size = (950, 700)
 
 class StyledButton(Button):
     def __init__(self, bg_color=(0.2, 0.6, 0.86, 1), **kwargs):
@@ -65,14 +65,15 @@ class AutoClickScreen(Screen):
 
         # Instructions Banner
         instructions = Label(
-            text="• Press [b]1[/b] to Start / Pause auto-clicking anywhere\n"
-                 "• Press [b]END[/b] or [b]ESC[/b] to Stop working (stops task, keeps app open)\n"
-                 "• Press [b]2[/b] or [b]/[/b] to enable/disable Key-to-Click | Press [b]C[/b] to click once",
+            text="• Click [b]Enable Hotkeys (ON)[/b] in header bar to activate key listening\n"
+                 "• Press [b]1[/b] to Start / Pause auto-clicking\n"
+                 "• Press [b]END[/b] or [b]ESC[/b] to Stop working and disable hotkeys\n"
+                 "• Press [b]2[/b] or [b]/[/b] to toggle Key-to-Click | Press [b]C[/b] to click once",
             markup=True,
             font_size='13sp',
             color=(0.8, 0.8, 0.8, 1),
             size_hint_y=None,
-            height=60
+            height=65
         )
         main_layout.add_widget(instructions)
 
@@ -419,6 +420,64 @@ class BotQTScreen(Screen):
                 self.active_preset_name = ""
                 self.refresh_steps_ui()
 
+    def _prompt_edit_step(self, index, step):
+        """ Modal popup to edit position (X, Y), func (behavior ID), delay, and click count """
+        content = BoxLayout(orientation='vertical', padding=15, spacing=10)
+        
+        grid = GridLayout(cols=2, spacing=10)
+
+        grid.add_widget(StyledLabel(text="Position X:", halign='right'))
+        txt_x = TextInput(text=str(step.get("x", 0)), multiline=False)
+        grid.add_widget(txt_x)
+
+        grid.add_widget(StyledLabel(text="Position Y:", halign='right'))
+        txt_y = TextInput(text=str(step.get("y", 0)), multiline=False)
+        grid.add_widget(txt_y)
+
+        grid.add_widget(StyledLabel(text="Func / Behavior:", halign='right'))
+        current_beh_name = BEHAVIOR_NAMES.get(step.get("behavior", BEHAVIOR_CLICK), "click")
+        spn_beh = Spinner(text=current_beh_name, values=('move', 'click', 'auto_click'))
+        grid.add_widget(spn_beh)
+
+        grid.add_widget(StyledLabel(text="Delay (sec):", halign='right'))
+        txt_delay = TextInput(text=str(step.get("delay", 1.0)), multiline=False)
+        grid.add_widget(txt_delay)
+
+        grid.add_widget(StyledLabel(text="Auto-Click Count:", halign='right'))
+        txt_count = TextInput(text=str(step.get("auto_click_count", 1)), multiline=False)
+        grid.add_widget(txt_count)
+
+        content.add_widget(grid)
+
+        btn_box = BoxLayout(orientation='horizontal', spacing=10, size_hint_y=None, height=40)
+        btn_save = StyledButton(text="Save Changes", bg_color=(0.18, 0.7, 0.35, 1))
+        btn_cancel = StyledButton(text="Cancel", bg_color=(0.6, 0.6, 0.6, 1))
+        btn_box.add_widget(btn_save)
+        btn_box.add_widget(btn_cancel)
+        content.add_widget(btn_box)
+
+        popup = Popup(title=f'Edit Step #{index + 1}', content=content, size_hint=(None, None), size=(450, 320))
+
+        def _save_step(inst):
+            try:
+                x = int(txt_x.text)
+                y = int(txt_y.text)
+                beh_id = BEHAVIOR_IDS.get(spn_beh.text, BEHAVIOR_CLICK)
+                delay = float(txt_delay.text)
+                count = int(txt_count.text)
+
+                self.preset_mgr.update_step(self.active_preset_name, index, x, y, beh_id, delay, count)
+                self.controller.current_preset_data = self.preset_mgr.get_preset(self.active_preset_name)
+                self.refresh_steps_ui()
+                popup.dismiss()
+            except ValueError:
+                err_popup = Popup(title='Invalid Input', content=Label(text='Please enter valid numbers.'), size_hint=(None, None), size=(300, 150))
+                err_popup.open()
+
+        btn_save.bind(on_press=_save_step)
+        btn_cancel.bind(on_press=popup.dismiss)
+        popup.open()
+
     def refresh_steps_ui(self):
         self.steps_container.clear_widgets()
         if not self.active_preset_name:
@@ -440,10 +499,10 @@ class BotQTScreen(Screen):
             row.bind(pos=lambda inst, val, r=rect: setattr(r, 'pos', val),
                      size=lambda inst, val, r=rect: setattr(r, 'size', val))
 
-            lbl_num = StyledLabel(text=f"#{idx+1}", size_hint_x=0.08, bold=True)
+            lbl_num = StyledLabel(text=f"#{idx+1}", size_hint_x=0.07, bold=True)
             row.add_widget(lbl_num)
 
-            lbl_pos = StyledLabel(text=f"({step['x']}, {step['y']})", size_hint_x=0.25)
+            lbl_pos = StyledLabel(text=f"({step['x']}, {step['y']})", size_hint_x=0.22)
             row.add_widget(lbl_pos)
 
             beh_id = step.get('behavior', BEHAVIOR_CLICK)
@@ -451,21 +510,26 @@ class BotQTScreen(Screen):
             lbl_beh = StyledLabel(text=f"[ID:{beh_id}] {beh_name}", size_hint_x=0.22, bold=True)
             row.add_widget(lbl_beh)
 
-            lbl_det = StyledLabel(text=f"{step['delay']}s | x{step.get('auto_click_count', 1)}", size_hint_x=0.18)
+            lbl_det = StyledLabel(text=f"{step['delay']}s | x{step.get('auto_click_count', 1)}", size_hint_x=0.17)
             row.add_widget(lbl_det)
 
+            # Edit button
+            btn_edit = StyledButton(text="Edit", size_hint_x=0.1, bg_color=(0.2, 0.6, 0.85, 1))
+            btn_edit.bind(on_press=lambda inst, i=idx, s=step: self._prompt_edit_step(i, s))
+            row.add_widget(btn_edit)
+
             # Move up button
-            btn_up = StyledButton(text="^", size_hint_x=0.08, bg_color=(0.3, 0.4, 0.5, 1))
+            btn_up = StyledButton(text="^", size_hint_x=0.07, bg_color=(0.3, 0.4, 0.5, 1))
             btn_up.bind(on_press=lambda inst, i=idx: self._move_step(i, -1))
             row.add_widget(btn_up)
 
             # Move down button
-            btn_dn = StyledButton(text="v", size_hint_x=0.08, bg_color=(0.3, 0.4, 0.5, 1))
+            btn_dn = StyledButton(text="v", size_hint_x=0.07, bg_color=(0.3, 0.4, 0.5, 1))
             btn_dn.bind(on_press=lambda inst, i=idx: self._move_step(i, 1))
             row.add_widget(btn_dn)
 
             # Delete step button
-            btn_del = StyledButton(text="X", size_hint_x=0.08, bg_color=(0.8, 0.25, 0.2, 1))
+            btn_del = StyledButton(text="X", size_hint_x=0.07, bg_color=(0.8, 0.25, 0.2, 1))
             btn_del.bind(on_press=lambda inst, i=idx: self._delete_step(i))
             row.add_widget(btn_del)
 
@@ -515,7 +579,7 @@ class MainAppLayout(BoxLayout):
         self.preset_mgr = preset_mgr
 
         # Top Menu Bar / Header Navigation
-        menu_bar = BoxLayout(orientation='horizontal', size_hint_y=None, height=45, spacing=2, padding=2)
+        menu_bar = BoxLayout(orientation='horizontal', size_hint_y=None, height=45, spacing=5, padding=5)
         with menu_bar.canvas.before:
             Color(0.1, 0.12, 0.15, 1)
             self.menu_bg = Rectangle(pos=menu_bar.pos, size=menu_bar.size)
@@ -525,7 +589,8 @@ class MainAppLayout(BoxLayout):
         self.btn_mode_autoclick = StyledButton(
             text="Mode: Auto Click",
             bg_color=(0.2, 0.6, 0.86, 1),
-            bold=True
+            bold=True,
+            size_hint_x=0.35
         )
         self.btn_mode_autoclick.bind(on_press=lambda inst: self.switch_mode(AutomationController.MODE_AUTO_CLICK))
         menu_bar.add_widget(self.btn_mode_autoclick)
@@ -533,10 +598,23 @@ class MainAppLayout(BoxLayout):
         self.btn_mode_botqt = StyledButton(
             text="Mode: Bot QT",
             bg_color=(0.25, 0.3, 0.35, 1),
-            bold=True
+            bold=True,
+            size_hint_x=0.35
         )
         self.btn_mode_botqt.bind(on_press=lambda inst: self.switch_mode(AutomationController.MODE_BOT_QT))
         menu_bar.add_widget(self.btn_mode_botqt)
+
+        # Global Master Enable Hotkeys Button
+        self.btn_enable_hotkeys = ToggleButton(
+            text="Enable Hotkeys (OFF)",
+            state='normal',
+            bold=True,
+            size_hint_x=0.3,
+            background_normal='',
+            background_color=(0.3, 0.35, 0.4, 1)
+        )
+        self.btn_enable_hotkeys.bind(on_press=self._on_enable_hotkeys_pressed)
+        menu_bar.add_widget(self.btn_enable_hotkeys)
 
         self.add_widget(menu_bar)
 
@@ -557,7 +635,8 @@ class MainAppLayout(BoxLayout):
             step_cb=self._on_step_update,
             countdown_cb=self._on_countdown_update,
             record_pos_cb=self._on_pos_recorded,
-            key_click_toggle_cb=self._on_key_click_toggled
+            key_click_toggle_cb=self._on_key_click_toggled,
+            hotkey_enable_cb=self._on_hotkey_enable_toggled
         )
 
     def switch_mode(self, mode):
@@ -570,6 +649,23 @@ class MainAppLayout(BoxLayout):
             self.sm.current = 'bot_qt'
             self.btn_mode_autoclick.background_color = (0.25, 0.3, 0.35, 1)
             self.btn_mode_botqt.background_color = (0.2, 0.6, 0.86, 1)
+
+    def _on_enable_hotkeys_pressed(self, instance):
+        is_on = (instance.state == 'down')
+        self.controller.toggle_hotkey_listener(is_on)
+
+    def _on_hotkey_enable_toggled(self, enabled):
+        Clock.schedule_once(lambda dt: self._update_enable_hotkeys_ui(enabled))
+
+    def _update_enable_hotkeys_ui(self, enabled):
+        if enabled:
+            self.btn_enable_hotkeys.state = 'down'
+            self.btn_enable_hotkeys.text = "Enable Hotkeys (ON)"
+            self.btn_enable_hotkeys.background_color = (0.18, 0.7, 0.35, 1)
+        else:
+            self.btn_enable_hotkeys.state = 'normal'
+            self.btn_enable_hotkeys.text = "Enable Hotkeys (OFF)"
+            self.btn_enable_hotkeys.background_color = (0.3, 0.35, 0.4, 1)
 
     def _on_status_update(self, text):
         Clock.schedule_once(lambda dt: self._safe_status_update(text))
