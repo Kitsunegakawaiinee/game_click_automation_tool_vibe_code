@@ -1,0 +1,206 @@
+{
+    "Default (Receive Event)": {
+        "cooldown": 5.0,
+        "steps": [
+            {
+                "x": 286,
+                "y": 1053,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 1071,
+                "y": 854,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 738,
+                "y": 826,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 1107,
+                "y": 795,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 964,
+                "y": 716,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 941,
+                "y": 922,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 692,
+                "y": 980,
+                "behavior": "click",
+                "delay": 2.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 1789,
+                "y": 4,
+                "behavior": "move",
+                "delay": 2.0,
+                "auto_click_count": 1
+            }
+        ]
+    },
+    "Demo Auto-Click Sequence": {
+        "cooldown": 5.0,
+        "steps": [
+            {
+                "x": 500,
+                "y": 500,
+                "behavior": "move",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 500,
+                "y": 500,
+                "behavior": "auto_click",
+                "delay": 1.0,
+                "auto_click_count": 10
+            },
+            {
+                "x": 600,
+                "y": 600,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            }
+        ]
+    },
+    "test": {
+        "cooldown": 5.0,
+        "steps": [
+            {
+                "x": 854,
+                "y": 595,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 856,
+                "y": 597,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 939,
+                "y": 636,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 1003,
+                "y": 678,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 1030,
+                "y": 773,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 914,
+                "y": 842,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 805,
+                "y": 790,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 785,
+                "y": 742,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 843,
+                "y": 684,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 929,
+                "y": 697,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 985,
+                "y": 754,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 983,
+                "y": 783,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 961,
+                "y": 815,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 910,
+                "y": 825,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 901,
+                "y": 824,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            },
+            {
+                "x": 901,
+                "y": 751,
+                "behavior": "click",
+                "delay": 1.0,
+                "auto_click_count": 1
+            }
+        ]
+    }
+}

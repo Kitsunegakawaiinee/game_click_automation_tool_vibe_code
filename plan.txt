@@ -1,0 +1,11 @@
+- auto click
+	- press keyboard to click
+	- press button when press 1 until press END (keyboard listener)
+- Bot qt
+	- can choose mode
+	- each present have many of list contain position pair, each pair can have 3 behavior in position list, move, click and auto click
+	- each present can edit position order and behavior in gui
+	- Can create new present by manual add or use keyboard listener to remember current position
+	
+- auto click and bot QT is mode. when change mode pls use menu bar
+- auto click and bot Qt can't work in the same time
