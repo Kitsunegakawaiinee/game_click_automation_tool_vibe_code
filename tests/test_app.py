@@ -1,10 +1,20 @@
+"""
+Unit Tests for AutoClick & Bot QT Automation
+"""
 import unittest
 import os
-import json
-from preset_manager import (
-    PresetManager, BEHAVIOR_MOVE, BEHAVIOR_CLICK, BEHAVIOR_AUTO_CLICK
+import sys
+
+# Add src to sys.path
+src_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
+if src_dir not in sys.path:
+    sys.path.insert(0, src_dir)
+
+from autoclick_bot.constants import (
+    BEHAVIOR_MOVE, BEHAVIOR_CLICK, BEHAVIOR_AUTO_CLICK
 )
-from automation import AutomationController
+from autoclick_bot.preset_manager import PresetManager
+from autoclick_bot.automation import AutomationController
 
 class TestPresetManager(unittest.TestCase):
     def setUp(self):

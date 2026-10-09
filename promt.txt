@@ -1,53 +1,40 @@
-1.In BotQt page, could you make it allow user to edit position, func and delay after saved?
-  2. I want enable button in both mode, any hotkey didn't listen before enable and END is disable that stop all working
-                                                                         
-                                                                                                                       
-  ### Summary of Changes                                                                                               
-                                                                                                                       
-  1. Key 2 Toggle & Key C Click:                                                                                       
-      • Key 2 (or /) now toggles Key-to-Click mode ON / OFF (with real-time GUI toggle button updates).                
-      • Key c performs a single mouse click only when Key-to-Click mode is Enabled.                                    
-  2. ESC / END Stop Behavior (App Remains Open):                                                                       
-      • Added Config.set('kivy', 'exit_on_escape', '0') so pressing ESC stops active automation tasks without closing  
-      the program window.                                                                                              
-      • Pressing END or ESC calls stop(), which stops background clicker/bot threads immediately while keeping the app 
-      active.                                                                                                          
-  3. END Hotkey Labeling:                                                                                              
-      • Updated instruction banners, status messages, and action buttons to explicitly highlight END as the primary    
-      stop key (STOP WORKING (Hotkey: END)).                                                                           
-  4. Integer Function IDs in JSON & dict[int, Callable] Mapping:                                                       
-      • Behaviors in presets.json now store integer function IDs (1: Move, 2: Click, 3: Auto Click).                   
-      • In automation.py, behaviors are executed using self.behavior_funcs: dict[int, Callable] mapping IDs directly to
-      functions (_exec_move, _exec_click, _exec_auto_click).                                                           
-      • Backward compatibility: automatically normalizes existing string names ("move", "click", "auto_click") to      
-      integer IDs.                                                                                                     
-  5. Multi-Language Keyboard Listener (Thai / Japanese Support):                                                       
-      • Updated key detection in automation.py to check hardware Virtual Key Codes (vk) alongside character matches.   
-      • Hotkeys now trigger reliably even when typing in Thai (TH), Japanese (JP), or English (EN) keyboard layouts.   
-                                                                                                                       
+I think everything is work now, but I want you to restructure of project with reasonable, separate module and rewrite
+  readme.md if nessesary.
 
-────────────────────────────────────────────────────────────
-> 1.In BotQt page, could you make it allow user to edit position, func and delay after saved?
-  2. I want enable button in both mode, any hotkey didn't listen before enable and END is disable that stop all working
 
-○ Thought for 21.7s (Defining Listener Enablement)
-● Explored 1 file (automation.py)
-● Edited 3 files (automation.py, main.py, test_app.py)
-● Ran 2 commands (.\.venv\Scripts\pyth... ×2) (ctrl+o to expand)
 
-  Both requested features have been added:                                                                             
+  ### New Project Architecture                                                                                         
                                                                                                                        
-  ### Summary of Enhancements                                                                                          
+    all_func_in_one_ver_1/                                                                                             
+    ├── src/                                                                                                           
+    │   └── autoclick_bot/                                                                                             
+    │       ├── __init__.py           # Package initialization                                                         
+    │       ├── constants.py          # Behavior function IDs & VK hotkey definitions                                  
+    │       ├── preset_manager.py     # JSON preset persistence & step data management                                 
+    │       ├── automation.py         # Thread workers, mouse controller & hotkey listener                             
+    │       └── ui/                                                                                                    
+    │           ├── __init__.py       # UI subpackage initialization                                                   
+    │           ├── app.py            # Main Kivy App & Root Layout manager                                            
+    │           ├── components.py     # Reusable Kivy widgets (StyledButton, StyledLabel)                              
+    │           ├── auto_click_screen.py # Auto Clicker Mode Screen                                                    
+    │           └── bot_qt_screen.py  # Bot QT Preset Mode Screen & Edit Modal                                         
+    ├── tests/                                                                                                         
+    │   └── test_app.py               # Unit test suite                                                                
+    ├── main.py                       # Top-level entry launcher                                                       
+    ├── presets.json                  # Saved user presets & step sequences                                            
+    ├── README.md                     # Detailed user guide & documentation                                            
+    └── .venv/                        # Virtual environment                                                            
+  ──────                                                                                                               
+  ### Key Improvements Made                                                                                            
                                                                                                                        
-  1. Step Editing in Bot QT Mode:                                                                                      
-      • Added an [Edit] button to every step row in                                                                    
-      • Clicking [Edit] opens a dedicated modal window allowing you to edit the X coordinate, Y coordinate, Func /     
-      Behavior ID (move, click, auto_click), Delay (sec), and Auto-Click Count for any saved step, saving changes      
-      immediately back to presets.json.                                                                                
-  2. Master Enable Hotkeys Toggle & Auto-Disable on END:                                                               
-      • Added a global [ Enable Hotkeys (OFF) ] / [ Enable Hotkeys (ON) ] button on the top header navigation bar      
-      accessible across both Auto Click and Bot QT modes.                                                              
-      • Hotkey Protection: All keyboard hotkeys (1, 2, c, s) are ignored until you switch Enable Hotkeys to ON (or     
-      click START).                                                                                                    
-      • END Disables Working: Pressing END (or ESC / clicking STOP WORKING) stops all worker threads and automatically 
-      resets the Enable button state to OFF (Enable Hotkeys (OFF)). 
+  1. Modular Code Division:                                                                                            
+      • src/autoclick_bot/constants.py: Centralized behavior function IDs (1: Move, 2: Click, 3: Auto Click) and       
+      Virtual Key Code maps.                                                                                           
+      • src/autoclick_bot/preset_manager.py: Isolated preset loading, saving, step updating, and string-to-ID          
+      normalization.                                                                                                   
+      • src/autoclick_bot/automation.py: Background automation workers and pynput keyboard hotkey listener logic.      
+      • src/autoclick_bot/ui/: Decoupled Kivy screens (auto_click_screen.py, bot_qt_screen.py), UI components, and     
+      modal dialogs.                                                                                                   
+  2. Updated Documentation:                                                                                            
+      • Rewrote README.md to document the new directory structure, multi-language hotkeys, behavior function IDs, step 
+      editing, master hotkey toggle, and test execution instructions.  
