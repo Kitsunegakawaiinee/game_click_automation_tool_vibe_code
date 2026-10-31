@@ -34,7 +34,7 @@ class AutoClickScreen(Screen):
         instructions = Label(
             text="• Click [b]Enable Hotkeys (ON)[/b] in header bar to activate key listening\n"
                  "• Press [b]1[/b] to Start / Pause auto-clicking\n"
-                 "• Press [b]END[/b] or [b]ESC[/b] to Stop working and disable hotkeys\n"
+                 "• Press [b]END[/b] or [b]ESC[/b] to Stop working\n"
                  "• Press [b]2[/b] or [b]/[/b] to toggle Key-to-Click | Press [b]C[/b] to click once",
             markup=True,
             font_size='13sp',
