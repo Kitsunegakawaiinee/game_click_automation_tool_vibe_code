@@ -35,8 +35,9 @@ all_func_in_one_ver_1/
 ### 1. Top Header Controls & Mode Isolation
 - **Mode Switcher**: Switch instantly between **Auto Click** and **Bot QT** modes. Switching mode automatically stops any running background task to prevent conflicts.
 - **Master Enable Hotkeys Toggle**: `[ Enable Hotkeys (OFF) ]` / `[ Enable Hotkeys (ON) ]`
-  - All hotkeys are disabled until turned **ON**.
-  - Pressing `END` (or `ESC` or clicking **STOP WORKING**) stops all running tasks and automatically resets Hotkey Listening to **OFF**.
+  - Hotkey listening is exclusively enabled and disabled by pressing this button.
+  - All keyboard hotkeys are ignored when turned **OFF**.
+  - Stopping tasks (via `END`, `ESC`, or the **STOP WORKING** button) stops background execution, but keeps hotkeys enabled until explicitly turned **OFF** with the button.
 
 ### 2. Auto Click Mode
 - **Hotkeys**:

@@ -1,40 +1,32 @@
-I think everything is work now, but I want you to restructure of project with reasonable, separate module and rewrite
-  readme.md if nessesary.
+> I want you to change hotkey enable and disable logic. 1. hotkey enable and disable hotkey only setting by press from
+  button. (I mean "Enable Hotkeys" button)
 
+▸ Thought for 4s, 139 tokens
+  I'm thinking through how to approach this.
 
+  I am checking the files in the workspace to locate the hotkey handling logic.
 
-  ### New Project Architecture                                                                                         
-                                                                                                                       
-    all_func_in_one_ver_1/                                                                                             
-    ├── src/                                                                                                           
-    │   └── autoclick_bot/                                                                                             
-    │       ├── __init__.py           # Package initialization                                                         
-    │       ├── constants.py          # Behavior function IDs & VK hotkey definitions                                  
-    │       ├── preset_manager.py     # JSON preset persistence & step data management                                 
-    │       ├── automation.py         # Thread workers, mouse controller & hotkey listener                             
-    │       └── ui/                                                                                                    
-    │           ├── __init__.py       # UI subpackage initialization                                                   
-    │           ├── app.py            # Main Kivy App & Root Layout manager                                            
-    │           ├── components.py     # Reusable Kivy widgets (StyledButton, StyledLabel)                              
-    │           ├── auto_click_screen.py # Auto Clicker Mode Screen                                                    
-    │           └── bot_qt_screen.py  # Bot QT Preset Mode Screen & Edit Modal                                         
-    ├── tests/                                                                                                         
-    │   └── test_app.py               # Unit test suite                                                                
-    ├── main.py                       # Top-level entry launcher                                                       
-    ├── presets.json                  # Saved user presets & step sequences                                            
-    ├── README.md                     # Detailed user guide & documentation                                            
-    └── .venv/                        # Virtual environment                                                            
-  ──────                                                                                                               
-  ### Key Improvements Made                                                                                            
-                                                                                                                       
-  1. Modular Code Division:                                                                                            
-      • src/autoclick_bot/constants.py: Centralized behavior function IDs (1: Move, 2: Click, 3: Auto Click) and       
-      Virtual Key Code maps.                                                                                           
-      • src/autoclick_bot/preset_manager.py: Isolated preset loading, saving, step updating, and string-to-ID          
-      normalization.                                                                                                   
-      • src/autoclick_bot/automation.py: Background automation workers and pynput keyboard hotkey listener logic.      
-      • src/autoclick_bot/ui/: Decoupled Kivy screens (auto_click_screen.py, bot_qt_screen.py), UI components, and     
-      modal dialogs.                                                                                                   
-  2. Updated Documentation:                                                                                            
-      • Rewrote README.md to document the new directory structure, multi-language hotkeys, behavior function IDs, step 
-      editing, master hotkey toggle, and test execution instructions.  
+● Checked 1 task (task-2) (ctrl+o to expand)
+
+  I have updated the hotkey enable and disable logic so that hotkey listening is controlled exclusively by pressing
+  the "Enable Hotkeys" button.
+
+  ### Summary of Changes:
+
+  1. **AutomationController.start()**:
+      • Removed automatic enabling of hotkeys (self.hotkey_listener_enabled = True). Starting automation does not
+      alter the hotkey switch state.
+  2. **AutomationController.stop()**:
+      • Removed automatic disabling of hotkeys (self.hotkey_listener_enabled = False). Stopping execution (via button,
+      hotkey END/ESC, or sequence finish) stops the active tasks while preserving the user's hotkey button setting.
+      • Cleaned status message to "IDLE / STOPPED".
+  3. **AutomationController._on_key_press()**:
+      • Checked if not self.hotkey_listener_enabled: return right at the start of the listener. When hotkeys are
+      disabled via the button, all hotkey actions (including END/ESC) are ignored.
+      • When hotkeys are enabled, pressing END or ESC stops the running automation task without resetting the hotkey
+      toggle state, allowing you to press 1 to start again without having to click "Enable Hotkeys" again.
+  4. UI Banner & Documentation:
+      • Updated instruction banner in auto_click_screen.py:34-40 and README.md:37-40.
+  5. Unit Tests:
+      • Updated test_app.py:56-125 to verify both master enable button isolation and hotkey press behavior across
+      start/stop cycles. All tests pass successfully.
