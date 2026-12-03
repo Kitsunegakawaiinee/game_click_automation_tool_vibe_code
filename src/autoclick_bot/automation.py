@@ -10,7 +10,8 @@ from pynput.keyboard import Listener as KeyboardListener, Key, KeyCode
 
 from .constants import (
     BEHAVIOR_MOVE, BEHAVIOR_CLICK, BEHAVIOR_AUTO_CLICK, BEHAVIOR_IDS,
-    VK_CODES_END_ESC, VK_CODES_KEY_1, VK_CODES_KEY_2_SLASH, VK_CODES_KEY_C, VK_CODES_KEY_S
+    VK_CODES_END, VK_CODES_ESC, VK_CODES_KEY_1, VK_CODES_NUMPAD_1,
+    VK_CODES_KEY_2_SLASH, VK_CODES_KEY_C, VK_CODES_KEY_S
 )
 
 def _get_key_info(key):
@@ -20,18 +21,26 @@ def _get_key_info(key):
         char = char.lower()
     return vk, char
 
-def _is_key_end_or_esc(key):
-    if key in [Key.end, Key.esc]:
+def _is_key_end(key):
+    if key == Key.end:
         return True
-    vk, char = _get_key_info(key)
-    if vk in VK_CODES_END_ESC:
+    vk, _ = _get_key_info(key)
+    return vk in VK_CODES_END
+
+def _is_key_esc(key):
+    if key == Key.esc:
         return True
-    return False
+    vk, _ = _get_key_info(key)
+    return vk in VK_CODES_ESC
 
 def _is_key_1(key):
-    if isinstance(key, KeyCode) and key.char == '1':
-        return True
     vk, char = _get_key_info(key)
+
+    # Reject numpad 1 first: it reports char '1' too, so it must be
+    # filtered by vk before any char check runs
+    if vk in VK_CODES_NUMPAD_1:
+        return False
+
     if vk in VK_CODES_KEY_1 or char in ['1', 'ๅ']:
         return True
     return False
@@ -192,8 +201,14 @@ class AutomationController:
             if not self.hotkey_listener_enabled:
                 return
 
-            # 1. Hotkey: END or ESC stops execution (does not disable hotkeys)
-            if _is_key_end_or_esc(key):
+            # 1a. END: stop AND disable the hotkey listener
+            if _is_key_end(key):
+                self.stop()
+                self.toggle_hotkey_listener(False)
+                return
+
+            # 1b. ESC: stop only (hotkeys stay enabled)
+            if _is_key_esc(key):
                 self.stop()
                 return
 
